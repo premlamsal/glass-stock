@@ -1,6 +1,8 @@
-# Welcome to your Expo app 👋
+## HELLO FROM GLASS STOCK APP
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## DEVELOPED BY PREMLAMSAL
+
+## CONTACT: +977 9868616747
 
 ## Get started
 
