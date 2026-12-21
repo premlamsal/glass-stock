@@ -1,8 +1,6 @@
-import React from "react";
-import { StyleSheet, ScrollView, View, Text, StatusBar } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Link } from "expo-router";
 import { Colors } from "@/constants/theme";
+import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Brand() {
   return (
@@ -10,9 +8,9 @@ export default function Brand() {
       <StatusBar barStyle="auto" />
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Link href="/more" style={styles.backLink}>
+          {/* <Link href="/more" style={styles.backLink}>
             <Text style={styles.backText}>← Back</Text>
-          </Link>
+          </Link> */}
           <Text style={styles.title}>Brand</Text>
           <Text style={styles.subtitle}>Manage brand details</Text>
         </View>

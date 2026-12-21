@@ -1,8 +1,6 @@
-import React from "react";
-import { StyleSheet, ScrollView, View, Text, StatusBar } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Link } from "expo-router";
 import { Colors } from "@/constants/theme";
+import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Settings() {
   return (
@@ -10,9 +8,6 @@ export default function Settings() {
       <StatusBar barStyle="auto" />
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Link href="/more" style={styles.backLink}>
-            <Text style={styles.backText}>← Back</Text>
-          </Link>
           <Text style={styles.title}>Settings</Text>
           <Text style={styles.subtitle}>Configure the app</Text>
         </View>

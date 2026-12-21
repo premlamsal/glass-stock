@@ -11,13 +11,11 @@ import {
   TouchableWithoutFeedback,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
 import { Colors } from "@/constants/theme";
 
 const DEFAULT_UNITS = ["pcs", "kg", "g", "ml", "l", "box", "pack"];
 
 export default function Unit() {
-  const router = useRouter();
   const [units, setUnits] = useState<string[]>(DEFAULT_UNITS);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -27,11 +25,6 @@ export default function Unit() {
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
   const [actionMenuIndex, setActionMenuIndex] = useState<number | null>(null);
   const [actionMenuPosition, setActionMenuPosition] = useState({ x: 0, y: 0 });
-
-  const handleAdd = () => {
-    setInputValue("");
-    setShowAddModal(true);
-  };
 
   const handleSaveAdd = () => {
     const trimmed = inputValue.trim();
@@ -97,18 +90,6 @@ export default function Unit() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar barStyle="auto" />
-
-      <View style={styles.navBar}>
-        <Pressable style={styles.navBack} onPress={() => router.back()}>
-          <Text style={styles.navBackText}>‹</Text>
-        </Pressable>
-        <View style={styles.navTitleWrap}>
-          <Text style={styles.navTitle}>Unit</Text>
-        </View>
-        <Pressable style={styles.navAdd} onPress={handleAdd}>
-          <Text style={styles.navAddText}>+</Text>
-        </Pressable>
-      </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.section}>
@@ -248,41 +229,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: Colors.light.background,
-  },
-  navBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: Colors.light.background,
-    borderBottomWidth: 1 / 3,
-    borderBottomColor: Colors.light.backgroundElement,
-    zIndex: 100,
-  },
-  navBack: {
-    padding: 8,
-  },
-  navBackText: {
-    fontSize: 22,
-    color: Colors.light.primary,
-  },
-  navTitleWrap: {
-    flex: 1,
-    alignItems: "center",
-  },
-  navTitle: {
-    fontSize: 17,
-    fontWeight: "600",
-    color: Colors.light.text,
-  },
-  navAdd: {
-    padding: 8,
-  },
-  navAddText: {
-    fontSize: 22,
-    fontWeight: "600",
-    color: Colors.light.primary,
   },
   scrollContent: {
     paddingHorizontal: 16,
