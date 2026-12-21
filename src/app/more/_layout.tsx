@@ -1,7 +1,17 @@
 import { Colors } from "@/constants/theme";
 import { Stack } from "expo-router";
-import { Pressable, Text } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { openAddModal } from "./unit";
+
+const HeaderAddButton = () => (
+  <MaterialCommunityIcons
+    name="plus"
+    size={22}
+    color={Colors.light.primary}
+    style={{ paddingHorizontal: 6 }}
+    onPress={() => openAddModal?.()}
+  />
+);
 
 export default function MoreLayout() {
   return (
@@ -14,19 +24,7 @@ export default function MoreLayout() {
         name="unit"
         options={{
           title: "Units",
-          headerRight: () => (
-            <Pressable style={{ padding: 10 }} onPress={() => openAddModal?.()}>
-              <Text
-                style={{
-                  fontSize: 18,
-                  fontWeight: "600",
-                  color: Colors.light.primary,
-                }}
-              >
-                Add
-              </Text>
-            </Pressable>
-          ),
+          headerRight: () => <HeaderAddButton />,
         }}
       />
       <Stack.Screen name="categories" options={{ title: "Categories" }} />
