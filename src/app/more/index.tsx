@@ -3,12 +3,18 @@ import { StyleSheet, ScrollView, View, Text, StatusBar, Pressable } from "react-
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Colors } from "@/constants/theme";
+import {
+  LayoutGrid,
+  Layers,
+  Tag,
+  Settings,
+} from "lucide-react-native";
 
 const items = [
-  { title: "Unit", href: "/more/unit", icon: "📏" },
-  { title: "Categories", href: "/more/categories", icon: "🗂️" },
-  { title: "Brand", href: "/more/brand", icon: "🏷️" },
-  { title: "Settings", href: "/more/settings", icon: "⚙️" },
+  { title: "Unit", href: "/more/unit", Icon: LayoutGrid, accessibilityLabel: "Unit" },
+  { title: "Categories", href: "/more/categories", Icon: Layers, accessibilityLabel: "Categories" },
+  { title: "Brand", href: "/more/brand", Icon: Tag, accessibilityLabel: "Brand" },
+  { title: "Settings", href: "/more/settings", Icon: Settings, accessibilityLabel: "Settings" },
 ];
 
 export default function More() {
@@ -24,18 +30,24 @@ export default function More() {
         </View>
 
         <View style={styles.list}>
-          {items.map((item) => (
-            <Pressable
-              key={item.title}
-              style={styles.item}
-              onPress={() => router.push(item.href as any)}
-            >
-              <View style={styles.itemContent}>
-                <Text style={styles.itemIcon}>{item.icon}</Text>
-                <Text style={styles.itemTitle}>{item.title}</Text>
-              </View>
-            </Pressable>
-          ))}
+          {items.map((item) => {
+            const ItemIcon = item.Icon;
+            return (
+              <Pressable
+                key={item.title}
+                accessibilityLabel={item.accessibilityLabel}
+                onPress={() => router.push(item.href as any)}
+                style={styles.item}
+              >
+                <View style={styles.itemContent}>
+                  <View style={styles.itemIcon}>
+                    <ItemIcon size={20} />
+                  </View>
+                  <Text style={styles.itemTitle}>{item.title}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -82,7 +94,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.light.backgroundElement,
   },
   itemIcon: {
-    fontSize: 20,
+    width: 20,
   },
   itemTitle: {
     fontSize: 16,

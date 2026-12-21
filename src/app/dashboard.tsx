@@ -1,11 +1,40 @@
-import React from "react";
-import { StyleSheet, ScrollView, View, Text, Pressable, StatusBar } from "react-native";
+import {
+  StyleSheet,
+  ScrollView,
+  View,
+  Text,
+  Pressable,
+  StatusBar,
+  Dimensions,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors } from "@/constants/theme";
 
-export default function Dashboard() {
-  const [productCount, setProductCount] = React.useState(0);
+const { width } = Dimensions.get("window");
+const cardWidth = width - 32 - 12;
 
+const gridItems = [
+  {
+    title: "Products",
+    icon: "▢",
+    subtitle: "Manage your inventory",
+    color: Colors.light.primary,
+  },
+  {
+    title: "Transaction",
+    icon: "▤",
+    subtitle: "View all transactions",
+    color: Colors.light.textSecondary,
+  },
+  {
+    title: "Low Stock",
+    icon: "⚠",
+    subtitle: "Items needing restock",
+    color: "#EF4444",
+  },
+];
+
+export default function Dashboard() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar barStyle="auto" />
@@ -15,22 +44,27 @@ export default function Dashboard() {
           <Text style={styles.subtitle}>Track your products and transactions below.</Text>
         </View>
 
-        <View style={styles.statsRow}>
-          <StatCard title="Products" value={productCount} icon="📦" />
-          <StatCard title="Transactions" value={0} icon="💳" />
-          <StatCard title="Low Stock" value={0} icon="⚠️" />
+        <View style={styles.sectionWrap}>
+          <Text style={styles.sectionTitle}>Overview</Text>
+        </View>
+
+        <View style={styles.grid}>
+          {gridItems.map((item) => (
+            <Pressable key={item.title} style={styles.card} onPress={() => {}}>
+              <View style={[styles.cardIconWrap, { backgroundColor: item.color }]}>
+                <Text style={[styles.cardIcon, { color: "#ffffff" }]}>{item.icon}</Text>
+              </View>
+              <Text style={styles.cardTitle}>{item.title}</Text>
+              <Text style={styles.cardSubtitle}>{item.subtitle}</Text>
+            </Pressable>
+          ))}
         </View>
 
         <View style={styles.actions}>
           <Text style={styles.sectionTitle}>Quick actions</Text>
           <View style={styles.buttonRow}>
-            <Pressable
-              style={[styles.button, { borderColor: Colors.light.primary }]}
-              onPress={() => setProductCount((c) => c + 1)}
-            >
-              <Text style={[styles.buttonText, { color: Colors.light.primary }]}>
-                Add Product
-              </Text>
+            <Pressable style={styles.button} onPress={() => {}}>
+              <Text style={styles.buttonText}>Add Product</Text>
             </Pressable>
             <Pressable style={styles.button} onPress={() => {}}>
               <Text style={styles.buttonText}>View Transactions</Text>
@@ -46,16 +80,6 @@ export default function Dashboard() {
         </View>
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-function StatCard({ title, value, icon }: { title: string; value: number; icon: string }) {
-  return (
-    <View style={styles.statCard}>
-      <Text style={styles.statIcon}>{icon}</Text>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{title}</Text>
-    </View>
   );
 }
 
@@ -81,40 +105,49 @@ const styles = StyleSheet.create({
     color: Colors.light.textSecondary,
     marginTop: 4,
   },
-  statsRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 24,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: Colors.light.backgroundElement,
-    borderRadius: 16,
-    padding: 16,
-    alignItems: "center",
-  },
-  statIcon: {
-    fontSize: 24,
-    marginBottom: 8,
-  },
-  statValue: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: Colors.light.primary,
-  },
-  statLabel: {
-    fontSize: 13,
-    color: Colors.light.textSecondary,
-    marginTop: 4,
-  },
-  actions: {
-    marginBottom: 24,
+  sectionWrap: {
+    marginBottom: 16,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: "600",
     color: Colors.light.text,
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    marginBottom: 24,
+  },
+  card: {
+    width: cardWidth / 2,
+    backgroundColor: Colors.light.backgroundElement,
+    borderRadius: 16,
+    padding: 16,
+  },
+  cardIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 12,
+  },
+  cardIcon: {
+    fontSize: 22,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: Colors.light.text,
+    marginBottom: 4,
+  },
+  cardSubtitle: {
+    fontSize: 13,
+    color: Colors.light.textSecondary,
+  },
+  actions: {
+    marginBottom: 24,
   },
   buttonRow: {
     flexDirection: "row",

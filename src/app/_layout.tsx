@@ -11,13 +11,13 @@ export default function TabLayout() {
           selected: Colors.light.primary,
         }}
       >
-        <NativeTabs.Trigger name="dashboard">
-          <NativeTabs.Trigger.Label>Dashboard</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon
-            sf={{ default: "house" as any, selected: "house.fill" as any }}
-            md="home"
-          />
-        </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="dashboard">
+        <NativeTabs.Trigger.Label>Dashboard</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: "square.grid.2x2" as any, selected: "square.grid.2x2.fill" as any }}
+          md="dashboard"
+        />
+      </NativeTabs.Trigger>
         <NativeTabs.Trigger name="product">
           <NativeTabs.Trigger.Icon
             sf={{ default: "bag" as any, selected: "bag.fill" as any }}
