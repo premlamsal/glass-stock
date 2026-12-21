@@ -1,19 +1,21 @@
-import React, { useState } from "react";
+import { Colors } from "@/constants/theme";
+import { useEffect, useState } from "react";
 import {
-  StyleSheet,
-  ScrollView,
-  View,
-  Text,
-  Pressable,
-  StatusBar,
-  TextInput,
   Modal,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
   TouchableWithoutFeedback,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Colors } from "@/constants/theme";
 
 const DEFAULT_UNITS = ["pcs", "kg", "g", "ml", "l", "box", "pack"];
+
+export let openAddModal: (() => void) | null = null;
 
 export default function Unit() {
   const [units, setUnits] = useState<string[]>(DEFAULT_UNITS);
@@ -25,6 +27,10 @@ export default function Unit() {
   const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
   const [actionMenuIndex, setActionMenuIndex] = useState<number | null>(null);
   const [actionMenuPosition, setActionMenuPosition] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    openAddModal = () => setShowAddModal(true);
+  }, []);
 
   const handleSaveAdd = () => {
     const trimmed = inputValue.trim();
@@ -93,7 +99,6 @@ export default function Unit() {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Units</Text>
           <View style={styles.list}>
             {units.length === 0 ? (
               <View style={styles.emptyState}>
@@ -105,7 +110,11 @@ export default function Unit() {
                   key={unit}
                   style={styles.listItem}
                   onLongPress={(e) =>
-                    handleLongPress(index, e.nativeEvent.locationX, e.nativeEvent.locationY)
+                    handleLongPress(
+                      index,
+                      e.nativeEvent.locationX,
+                      e.nativeEvent.locationY,
+                    )
                   }
                 >
                   <View style={styles.listItemContent}>
@@ -155,11 +164,17 @@ export default function Unit() {
                   autoFocus
                 />
                 <View style={styles.modalButtonRow}>
-                  <Pressable style={styles.modalCancel} onPress={() => setShowAddModal(false)}>
+                  <Pressable
+                    style={styles.modalCancel}
+                    onPress={() => setShowAddModal(false)}
+                  >
                     <Text style={styles.modalCancelText}>Cancel</Text>
                   </Pressable>
                   <Pressable
-                    style={[styles.modalSave, { backgroundColor: Colors.light.primary }]}
+                    style={[
+                      styles.modalSave,
+                      { backgroundColor: Colors.light.primary },
+                    ]}
                     onPress={handleSaveAdd}
                   >
                     <Text style={styles.modalSaveText}>Add</Text>
@@ -182,11 +197,17 @@ export default function Unit() {
                   autoFocus
                 />
                 <View style={styles.modalButtonRow}>
-                  <Pressable style={styles.modalCancel} onPress={() => setShowEditModal(false)}>
+                  <Pressable
+                    style={styles.modalCancel}
+                    onPress={() => setShowEditModal(false)}
+                  >
                     <Text style={styles.modalCancelText}>Cancel</Text>
                   </Pressable>
                   <Pressable
-                    style={[styles.modalSave, { backgroundColor: Colors.light.primary }]}
+                    style={[
+                      styles.modalSave,
+                      { backgroundColor: Colors.light.primary },
+                    ]}
                     onPress={handleSaveEdit}
                   >
                     <Text style={styles.modalSaveText}>Save</Text>
@@ -206,7 +227,10 @@ export default function Unit() {
                   Are you sure you want to delete this unit?
                 </Text>
                 <View style={styles.modalButtonRow}>
-                  <Pressable style={styles.modalCancel} onPress={handleCancelDelete}>
+                  <Pressable
+                    style={styles.modalCancel}
+                    onPress={handleCancelDelete}
+                  >
                     <Text style={styles.modalCancelText}>Cancel</Text>
                   </Pressable>
                   <Pressable
@@ -237,13 +261,15 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: 20,
   },
-  sectionTitle: {
-    fontSize: 13,
+  addButton: {
+    padding: 6,
+    borderRadius: 8,
+    backgroundColor: Colors.light.primary,
+  },
+  addButtonText: {
+    fontSize: 18,
+    color: "#ffffff",
     fontWeight: "600",
-    color: Colors.light.textSecondary,
-    marginBottom: 12,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   list: {
     gap: 8,
