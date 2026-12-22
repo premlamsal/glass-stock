@@ -1,10 +1,17 @@
 import { Colors } from "@/constants/theme";
-import { AppButton } from "@/components/ui/app-button";
-import { Pencil, Trash2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
+import { Pencil, Trash2 } from "lucide-react-native";
 import {
-  Modal as RNModal,
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
   Pressable,
+  Modal as RNModal,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -12,17 +19,18 @@ import {
   TextInput,
   TouchableWithoutFeedback,
   View,
+  ViewStyle,
   useWindowDimensions,
 } from "react-native";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, {
   Easing,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export type UnitStatus = "active" | "inactive";
 
@@ -71,7 +79,9 @@ export function UnitModalProvider({
 }) {
   const value = { addRequest, editRequest, requestAdd, requestEdit };
   return (
-    <UnitModalContext.Provider value={value}>{children}</UnitModalContext.Provider>
+    <UnitModalContext.Provider value={value}>
+      {children}
+    </UnitModalContext.Provider>
   );
 }
 
@@ -101,14 +111,18 @@ function IOSPageSheet({
         easing: Easing.out(Easing.cubic),
       });
     } else if (rendered) {
-      progress.value = withTiming(0, {
-        duration: 220,
-        easing: Easing.in(Easing.cubic),
-      }, (finished) => {
-        if (finished) {
-          runOnJS(setRendered)(false);
-        }
-      });
+      progress.value = withTiming(
+        0,
+        {
+          duration: 220,
+          easing: Easing.in(Easing.cubic),
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(setRendered)(false);
+          }
+        },
+      );
     }
   }, [visible, rendered, progress]);
 
@@ -128,11 +142,7 @@ function IOSPageSheet({
         <Animated.View style={[styles.backdrop, backdropStyle]} />
       </TouchableWithoutFeedback>
       <Animated.View
-        style={[
-          styles.sheet,
-          height != null ? { height } : null,
-          sheetStyle,
-        ]}
+        style={[styles.sheet, height != null ? { height } : null, sheetStyle]}
       >
         <View style={styles.grabberWrap}>
           <View style={styles.grabber} />
@@ -140,6 +150,71 @@ function IOSPageSheet({
         {children}
       </Animated.View>
     </RNModal>
+  );
+}
+
+function IOSBouncyButton({
+  children,
+  onPress,
+  accessibilityLabel,
+  style,
+}: {
+  children: ReactNode;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  style?: ViewStyle;
+}) {
+  const scale = useSharedValue(1);
+
+  const pressIn = () => {
+    scale.value = withSpring(0.92, { damping: 12, stiffness: 450 });
+  };
+
+  const pressOut = () => {
+    scale.value = withSpring(1, { damping: 12, stiffness: 450 });
+  };
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <Animated.View style={[animatedStyle]}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={pressIn}
+        onPressOut={pressOut}
+        hitSlop={12}
+        accessibilityLabel={accessibilityLabel}
+        style={style}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+function IOSPageSheetBackButton({ onPress }: { onPress: () => void }) {
+  return (
+    <IOSBouncyButton
+      onPress={onPress}
+      accessibilityLabel="Back"
+      style={styles.backButton}
+    >
+      <Text style={styles.backButtonText}>‹</Text>
+    </IOSBouncyButton>
+  );
+}
+
+function IOSPageSheetTickButton({ onPress }: { onPress: () => void }) {
+  return (
+    <IOSBouncyButton
+      onPress={onPress}
+      accessibilityLabel="Save"
+      style={styles.tickButton}
+    >
+      <Text style={styles.tickButtonText}>✓</Text>
+    </IOSBouncyButton>
   );
 }
 
@@ -208,7 +283,11 @@ function UnitRow({
               isPressed && styles.iconButtonPressed,
             ]}
           >
-            <Pencil size={20} strokeWidth={2} color={Colors.light.textSecondary} />
+            <Pencil
+              size={20}
+              strokeWidth={2}
+              color={Colors.light.textSecondary}
+            />
           </Pressable>
           <Pressable
             onPress={onDelete}
@@ -308,11 +387,13 @@ export default function Unit() {
     const trimmed = name.trim();
     if (!trimmed) return;
     const exists = units.some(
-      (u) => u.name.toLowerCase() === trimmed.toLowerCase() && u.id !== editingId,
+      (u) =>
+        u.name.toLowerCase() === trimmed.toLowerCase() && u.id !== editingId,
     );
     if (exists) return;
     const next: UnitItem = {
-      id: editingId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      id:
+        editingId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
       name: trimmed,
       description: description.trim(),
       status,
@@ -361,10 +442,11 @@ export default function Unit() {
         <IOSPageSheet visible={showForm} onClose={closeForm} height="85%">
           <View style={styles.sheetBody}>
             <View style={styles.sheetHeader}>
+              <IOSPageSheetBackButton onPress={closeForm} />
               <Text style={styles.modalTitle}>
                 {mode === "add" ? "Add Unit" : "Edit Unit"}
               </Text>
-              <AppButton title="✓" onPress={handleSave} variant="ghost" />
+              <IOSPageSheetTickButton onPress={handleSave} />
             </View>
             <ScrollView
               style={styles.sheetScroll}
@@ -588,6 +670,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 8,
+  },
+  backButton: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.05)",
+  },
+  backButtonText: {
+    fontSize: 30,
+    fontWeight: "600",
+    color: Colors.light.primary,
+    letterSpacing: 0.2,
+  },
+  tickButton: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.light.primary,
+  },
+  tickButtonText: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#ffffff",
   },
   deleteBody: {
     paddingHorizontal: 20,
