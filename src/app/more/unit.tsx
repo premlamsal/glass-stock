@@ -31,25 +31,10 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useUnits } from "@/hooks/use-units";
+import { type UnitItem, type UnitStatus } from "@/db/units";
 
-export type UnitStatus = "active" | "inactive";
-
-export interface UnitItem {
-  id: string;
-  name: string;
-  description: string;
-  status: UnitStatus;
-}
-
-const DEFAULT_UNITS: UnitItem[] = [
-  { id: "u1", name: "pcs", description: "Pieces / count", status: "active" },
-  { id: "u2", name: "kg", description: "Kilograms", status: "active" },
-  { id: "u3", name: "g", description: "Grams", status: "active" },
-  { id: "u4", name: "ml", description: "Milliliters", status: "active" },
-  { id: "u5", name: "l", description: "Liters", status: "active" },
-  { id: "u6", name: "box", description: "Box", status: "active" },
-  { id: "u7", name: "pack", description: "Pack", status: "active" },
-];
+export type { UnitItem, UnitStatus };
 
 interface UnitModalContextValue {
   addRequest: number;
@@ -319,7 +304,7 @@ function UnitRow({
 }
 
 export default function Unit() {
-  const [units, setUnits] = useState<UnitItem[]>(DEFAULT_UNITS);
+  const { units, loading, addUnit, updateUnit, deleteUnit } = useUnits();
   const [showForm, setShowForm] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [mode, setMode] = useState<"add" | "edit">("add");
@@ -394,7 +379,7 @@ export default function Unit() {
     setShowDelete(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const trimmed = name.trim();
     if (!trimmed) return;
     const exists = units.some(
@@ -402,24 +387,23 @@ export default function Unit() {
         u.name.toLowerCase() === trimmed.toLowerCase() && u.id !== editingId,
     );
     if (exists) return;
-    const next: UnitItem = {
-      id:
-        editingId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-      name: trimmed,
-      description: description.trim(),
-      status,
-    };
     if (mode === "add") {
-      setUnits([...units, next]);
+      await addUnit(trimmed, description.trim(), status);
     } else if (editingId != null) {
-      setUnits(units.map((u) => (u.id === editingId ? next : u)));
+      const next: UnitItem = {
+        id: editingId,
+        name: trimmed,
+        description: description.trim(),
+        status,
+      };
+      await updateUnit(next);
     }
     closeForm();
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (deletingId == null) return;
-    setUnits(units.filter((u) => u.id !== deletingId));
+    await deleteUnit(deletingId);
     setShowDelete(false);
     setDeletingId(null);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -432,7 +416,11 @@ export default function Unit() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.section}>
           <View style={styles.list}>
-            {units.length === 0 ? (
+            {loading ? (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyText}>Loading units...</Text>
+              </View>
+            ) : units.length === 0 ? (
               <View style={styles.emptyState}>
                 <Text style={styles.emptyText}>No units configured yet.</Text>
               </View>
