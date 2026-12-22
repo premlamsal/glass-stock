@@ -11,7 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, {
   Easing,
@@ -21,9 +21,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-type UnitStatus = "active" | "inactive";
+export type UnitStatus = "active" | "inactive";
 
-interface UnitItem {
+export interface UnitItem {
   id: string;
   name: string;
   description: string;
@@ -40,11 +40,37 @@ const DEFAULT_UNITS: UnitItem[] = [
   { id: "u7", name: "pack", description: "Pack", status: "active" },
 ];
 
-interface UnitModalController {
-  open: (() => void) | null;
+interface UnitModalContextValue {
+  addRequest: number;
+  editRequest: { item: UnitItem; token: number } | null;
+  requestAdd: () => void;
+  requestEdit: (item: UnitItem) => void;
 }
 
-export const unitModal: UnitModalController = { open: null };
+const UnitModalContext = createContext<UnitModalContextValue | null>(null);
+
+export function useUnitModal() {
+  return useContext(UnitModalContext);
+}
+
+export function UnitModalProvider({
+  children,
+  addRequest,
+  editRequest,
+  requestAdd,
+  requestEdit,
+}: {
+  children: ReactNode;
+  addRequest: number;
+  editRequest: { item: UnitItem; token: number } | null;
+  requestAdd: () => void;
+  requestEdit: (item: UnitItem) => void;
+}) {
+  const value = { addRequest, editRequest, requestAdd, requestEdit };
+  return (
+    <UnitModalContext.Provider value={value}>{children}</UnitModalContext.Provider>
+  );
+}
 
 function IOSPageSheet({
   visible,
@@ -127,6 +153,10 @@ export default function Unit() {
   const [actionMenuItem, setActionMenuItem] = useState<UnitItem | null>(null);
   const [actionMenuPosition, setActionMenuPosition] = useState({ x: 0, y: 0 });
 
+  const modal = useUnitModal();
+  const [lastAddRequest, setLastAddRequest] = useState(0);
+  const [lastEditToken, setLastEditToken] = useState(-1);
+
   const resetForm = () => {
     setEditingId(null);
     setName("");
@@ -134,34 +164,26 @@ export default function Unit() {
     setStatus("active");
   };
 
-  useEffect(() => {
-    unitModal.open = () => {
+  if (modal) {
+    if (modal.addRequest !== lastAddRequest) {
+      setLastAddRequest(modal.addRequest);
       resetForm();
       setMode("add");
       setEditingId(null);
       setShowForm(true);
-    };
-    return () => {
-      unitModal.open = null;
-    };
-  }, []);
-
-  const openForm = (item?: UnitItem) => {
-    if (item) {
+    } else if (
+      modal.editRequest != null &&
+      modal.editRequest.token !== lastEditToken
+    ) {
+      setLastEditToken(modal.editRequest.token);
       setMode("edit");
-      setEditingId(item.id);
-      setName(item.name);
-      setDescription(item.description);
-      setStatus(item.status);
-    } else {
-      setMode("add");
-      setEditingId(null);
-      setName("");
-      setDescription("");
-      setStatus("active");
+      setEditingId(modal.editRequest.item.id);
+      setName(modal.editRequest.item.name);
+      setDescription(modal.editRequest.item.description);
+      setStatus(modal.editRequest.item.status);
+      setShowForm(true);
     }
-    setShowForm(true);
-  };
+  }
 
   const closeForm = () => setShowForm(false);
 
@@ -195,7 +217,7 @@ export default function Unit() {
     const item = actionMenuItem;
     if (!item) return;
     setActionMenuItem(null);
-    openForm(item);
+    modal?.requestEdit(item);
   };
 
   const handleDeleteConfirm = () => {
