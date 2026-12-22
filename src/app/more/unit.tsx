@@ -14,7 +14,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, {
   Easing,
@@ -140,6 +140,111 @@ function IOSPageSheet({
         {children}
       </Animated.View>
     </RNModal>
+  );
+}
+
+function UnitRow({
+  unit,
+  onPress,
+  onEdit,
+  onDelete,
+  onLongPress,
+}: {
+  unit: UnitItem;
+  onPress: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onLongPress: (unit: UnitItem, x: number, y: number) => void;
+}) {
+  const pressed = useSharedValue(false);
+  const scale = useSharedValue(1);
+  const values = useRef({ pressed, scale });
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+    opacity: pressed.value ? 0.85 : 1,
+  }));
+
+  const pressIn = () => {
+    values.current.pressed.value = true;
+    values.current.scale.value = withTiming(0.97, {
+      duration: 110,
+      easing: Easing.out(Easing.quad),
+    });
+  };
+
+  const pressOut = () => {
+    values.current.pressed.value = false;
+    values.current.scale.value = withTiming(1, {
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+    });
+  };
+
+  return (
+    <Animated.View style={animatedStyle}>
+      <View style={styles.listItem}>
+        <Pressable
+          style={styles.listItemContent}
+          onPress={onPress}
+          onLongPress={(e) =>
+            onLongPress(
+              unit,
+              e.nativeEvent.locationX,
+              e.nativeEvent.locationY,
+            )
+          }
+          onPressIn={pressIn}
+          onPressOut={pressOut}
+        >
+          <View style={styles.listItemTexts}>
+            <Text style={styles.listItemTitle}>{unit.name}</Text>
+            {unit.description ? (
+              <Text style={styles.listItemDescription}>{unit.description}</Text>
+            ) : null}
+          </View>
+        </Pressable>
+
+        <View style={styles.rowActions}>
+          <Pressable
+            onPress={onEdit}
+            onPressIn={pressIn}
+            onPressOut={pressOut}
+            hitSlop={12}
+            accessibilityLabel={`Edit ${unit.name}`}
+            style={({ pressed: isPressed }) => [
+              styles.iconButton,
+              isPressed && styles.iconButtonPressed,
+            ]}
+          >
+            <Pencil size={20} strokeWidth={2} color={Colors.light.textSecondary} />
+          </Pressable>
+          <Pressable
+            onPress={onDelete}
+            onPressIn={pressIn}
+            onPressOut={pressOut}
+            hitSlop={12}
+            accessibilityLabel={`Delete ${unit.name}`}
+            style={({ pressed: isPressed }) => [
+              styles.iconButton,
+              isPressed && styles.iconButtonPressed,
+            ]}
+          >
+            <Trash2 size={20} strokeWidth={2} color="#EF4444" />
+          </Pressable>
+        </View>
+
+        <View
+          style={[
+            styles.statusDot,
+            unit.status === "active"
+              ? styles.statusDotActive
+              : styles.statusDotInactive,
+          ]}
+          accessibilityLabel={`${unit.name} is ${unit.status}`}
+        />
+      </View>
+    </Animated.View>
   );
 }
 
@@ -274,83 +379,14 @@ export default function Unit() {
               </View>
             ) : (
               units.map((unit) => (
-                <Pressable
+                <UnitRow
                   key={unit.id}
-                  style={({ pressed }) => [
-                    styles.listItem,
-                    pressed && styles.listItemPressed,
-                  ]}
+                  unit={unit}
                   onPress={() => openEditForm(unit)}
-                  onLongPress={(e) =>
-                    handleLongPress(
-                      unit,
-                      e.nativeEvent.locationX,
-                      e.nativeEvent.locationY,
-                    )
-                  }
-                >
-                  <View style={styles.listItemContent}>
-                    <View style={styles.listItemTexts}>
-                      <Text style={styles.listItemTitle}>{unit.name}</Text>
-                      {unit.description ? (
-                        <Text style={styles.listItemDescription}>
-                          {unit.description}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <View
-                      style={[
-                        styles.statusBadge,
-                        unit.status === "active"
-                          ? styles.statusActive
-                          : styles.statusInactive,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.statusBadgeText,
-                          unit.status === "active"
-                            ? styles.statusActiveText
-                            : styles.statusInactiveText,
-                        ]}
-                      >
-                        {unit.status === "active" ? "Active" : "Inactive"}
-                      </Text>
-                    </View>
-                    <View style={styles.rowActions}>
-                      <Pressable
-                        onPress={() => openEditForm(unit)}
-                        hitSlop={12}
-                        accessibilityLabel={`Edit ${unit.name}`}
-                        style={({ pressed }) => [
-                          styles.iconButton,
-                          pressed && styles.iconButtonPressed,
-                        ]}
-                      >
-                        <Pencil
-                          size={20}
-                          strokeWidth={2}
-                          color={Colors.light.textSecondary}
-                        />
-                      </Pressable>
-                      <Pressable
-                        onPress={() => requestDelete(unit)}
-                        hitSlop={12}
-                        accessibilityLabel={`Delete ${unit.name}`}
-                        style={({ pressed }) => [
-                          styles.iconButton,
-                          pressed && styles.iconButtonPressed,
-                        ]}
-                      >
-                        <Trash2
-                          size={20}
-                          strokeWidth={2}
-                          color="#EF4444"
-                        />
-                      </Pressable>
-                    </View>
-                  </View>
-                </Pressable>
+                  onEdit={() => openEditForm(unit)}
+                  onDelete={() => requestDelete(unit)}
+                  onLongPress={handleLongPress}
+                />
               ))
             )}
           </View>
@@ -499,22 +535,19 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     minHeight: 68,
     overflow: "hidden",
-  },
-  listItemPressed: {
-    opacity: 0.85,
+    position: "relative",
   },
   listItemContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flex: 1,
+    justifyContent: "center",
     paddingVertical: 18,
     paddingHorizontal: 16,
+    paddingRight: 88,
     borderBottomWidth: 1,
     borderBottomColor: Colors.light.backgroundElement,
   },
   listItemTexts: {
     flex: 1,
-    marginRight: 8,
   },
   listItemTitle: {
     fontSize: 16,
@@ -526,36 +559,28 @@ const styles = StyleSheet.create({
     color: Colors.light.textSecondary,
     marginTop: 2,
   },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-    borderWidth: 1 / 3,
-    marginLeft: 8,
+  statusDot: {
+    position: "absolute",
+    top: 9,
+    right: 11,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
-  statusActive: {
-    backgroundColor: "#E7F7EC",
-    borderColor: "#34C759",
+  statusDotActive: {
+    backgroundColor: "#34C759",
   },
-  statusInactive: {
-    backgroundColor: "#F2F2F4",
-    borderColor: "#9AA0A6",
-  },
-  statusActiveText: {
-    color: "#1B7A36",
-  },
-  statusInactiveText: {
-    color: "#6B7280",
-  },
-  statusBadgeText: {
-    fontSize: 12,
-    fontWeight: "600",
+  statusDotInactive: {
+    backgroundColor: "#9AA0A6",
   },
   rowActions: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    right: 16,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    marginLeft: 8,
   },
   iconButton: {
     width: 40,
