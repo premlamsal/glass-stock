@@ -330,8 +330,12 @@ export default function Unit() {
   const [status, setStatus] = useState<UnitStatus>("active");
 
   const modal = useUnitModal();
-  const [lastAddRequest, setLastAddRequest] = useState(0);
-  const [lastEditToken, setLastEditToken] = useState(-1);
+  const addRequest = modal?.addRequest ?? 0;
+  const editRequest = modal?.editRequest;
+
+  const lastAddRequest = useRef(0);
+  const lastEditToken = useRef(-1);
+  const hasSeenRequests = useRef(false);
 
   const resetForm = () => {
     setEditingId(null);
@@ -340,26 +344,33 @@ export default function Unit() {
     setStatus("active");
   };
 
-  if (modal) {
-    if (modal.addRequest !== lastAddRequest) {
-      setLastAddRequest(modal.addRequest);
+  useEffect(() => {
+    if (!hasSeenRequests.current) {
+      hasSeenRequests.current = true;
+      lastAddRequest.current = addRequest;
+      lastEditToken.current = editRequest?.token ?? -1;
+      return;
+    }
+
+    if (addRequest !== lastAddRequest.current) {
+      lastAddRequest.current = addRequest;
       resetForm();
       setMode("add");
       setEditingId(null);
       setShowForm(true);
     } else if (
-      modal.editRequest != null &&
-      modal.editRequest.token !== lastEditToken
+      editRequest != null &&
+      editRequest.token !== lastEditToken.current
     ) {
-      setLastEditToken(modal.editRequest.token);
+      lastEditToken.current = editRequest.token;
       setMode("edit");
-      setEditingId(modal.editRequest.item.id);
-      setName(modal.editRequest.item.name);
-      setDescription(modal.editRequest.item.description);
-      setStatus(modal.editRequest.item.status);
+      setEditingId(editRequest.item.id);
+      setName(editRequest.item.name);
+      setDescription(editRequest.item.description);
+      setStatus(editRequest.item.status);
       setShowForm(true);
     }
-  }
+  }, [addRequest, editRequest]);
 
   const closeForm = () => setShowForm(false);
 
