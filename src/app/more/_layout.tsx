@@ -2,10 +2,10 @@ import { Colors } from "@/constants/theme";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Stack } from "expo-router";
 import { Pressable } from "react-native";
-import { openAddModal } from "./unit";
+import { unitModal } from "./unit";
 const HeaderAddButton = () => (
   <Pressable
-    onPress={() => openAddModal?.()}
+    onPress={() => unitModal.open?.()}
     style={{
       // backgroundColor: Colors.light.text,
       borderRadius: 20,

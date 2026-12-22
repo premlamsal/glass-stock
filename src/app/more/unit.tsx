@@ -1,7 +1,6 @@
 import { Colors } from "@/constants/theme";
-import { useEffect, useState } from "react";
 import {
-  Modal,
+  Modal as RNModal,
   Pressable,
   ScrollView,
   StatusBar,
@@ -10,87 +9,208 @@ import {
   TextInput,
   TouchableWithoutFeedback,
   View,
+  useWindowDimensions,
 } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, {
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
-const DEFAULT_UNITS = ["pcs", "kg", "g", "ml", "l", "box", "pack"];
+type UnitStatus = "active" | "inactive";
 
-export let openAddModal: (() => void) | null = null;
+interface UnitItem {
+  id: string;
+  name: string;
+  description: string;
+  status: UnitStatus;
+}
 
-export default function Unit() {
-  const [units, setUnits] = useState<string[]>(DEFAULT_UNITS);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [inputValue, setInputValue] = useState("");
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [deletingIndex, setDeletingIndex] = useState<number | null>(null);
-  const [actionMenuIndex, setActionMenuIndex] = useState<number | null>(null);
-  const [actionMenuPosition, setActionMenuPosition] = useState({ x: 0, y: 0 });
+const DEFAULT_UNITS: UnitItem[] = [
+  { id: "u1", name: "pcs", description: "Pieces / count", status: "active" },
+  { id: "u2", name: "kg", description: "Kilograms", status: "active" },
+  { id: "u3", name: "g", description: "Grams", status: "active" },
+  { id: "u4", name: "ml", description: "Milliliters", status: "active" },
+  { id: "u5", name: "l", description: "Liters", status: "active" },
+  { id: "u6", name: "box", description: "Box", status: "active" },
+  { id: "u7", name: "pack", description: "Pack", status: "active" },
+];
+
+interface UnitModalController {
+  open: (() => void) | null;
+}
+
+export const unitModal: UnitModalController = { open: null };
+
+function IOSPageSheet({
+  visible,
+  onClose,
+  height,
+  children,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  height?: number | string;
+  children: ReactNode;
+}) {
+  const { height: screenHeight } = useWindowDimensions();
+  const progress = useSharedValue(0);
+  const [rendered, setRendered] = useState(false);
+
+  if (visible && !rendered) {
+    setRendered(true);
+  }
 
   useEffect(() => {
-    openAddModal = () => setShowAddModal(true);
-  }, []);
-
-  const handleSaveAdd = () => {
-    const trimmed = inputValue.trim();
-    if (!trimmed || units.includes(trimmed)) {
-      setShowAddModal(false);
-      return;
+    if (visible) {
+      progress.value = withTiming(1, {
+        duration: 320,
+        easing: Easing.out(Easing.cubic),
+      });
+    } else if (rendered) {
+      progress.value = withTiming(0, {
+        duration: 220,
+        easing: Easing.in(Easing.cubic),
+      }, (finished) => {
+        if (finished) {
+          runOnJS(setRendered)(false);
+        }
+      });
     }
-    setUnits([...units, trimmed]);
-    setInputValue("");
-    setShowAddModal(false);
+  }, [visible, rendered, progress]);
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - progress.value) * (screenHeight + 120) }],
+  }));
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: progress.value * 0.45,
+  }));
+
+  if (!rendered) return null;
+
+  return (
+    <RNModal visible animationType="none" transparent onRequestClose={onClose}>
+      <TouchableWithoutFeedback onPress={onClose}>
+        <Animated.View style={[styles.backdrop, backdropStyle]} />
+      </TouchableWithoutFeedback>
+      <Animated.View
+        style={[
+          styles.sheet,
+          height != null ? { height } : null,
+          sheetStyle,
+        ]}
+      >
+        <View style={styles.grabberWrap}>
+          <View style={styles.grabber} />
+        </View>
+        {children}
+      </Animated.View>
+    </RNModal>
+  );
+}
+
+export default function Unit() {
+  const [units, setUnits] = useState<UnitItem[]>(DEFAULT_UNITS);
+  const [showForm, setShowForm] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
+  const [mode, setMode] = useState<"add" | "edit">("add");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [status, setStatus] = useState<UnitStatus>("active");
+  const [actionMenuItem, setActionMenuItem] = useState<UnitItem | null>(null);
+  const [actionMenuPosition, setActionMenuPosition] = useState({ x: 0, y: 0 });
+
+  const resetForm = () => {
+    setEditingId(null);
+    setName("");
+    setDescription("");
+    setStatus("active");
   };
 
-  const handleLongPress = (index: number, x: number, y: number) => {
-    setActionMenuIndex(index);
+  useEffect(() => {
+    unitModal.open = () => {
+      resetForm();
+      setMode("add");
+      setEditingId(null);
+      setShowForm(true);
+    };
+    return () => {
+      unitModal.open = null;
+    };
+  }, []);
+
+  const openForm = (item?: UnitItem) => {
+    if (item) {
+      setMode("edit");
+      setEditingId(item.id);
+      setName(item.name);
+      setDescription(item.description);
+      setStatus(item.status);
+    } else {
+      setMode("add");
+      setEditingId(null);
+      setName("");
+      setDescription("");
+      setStatus("active");
+    }
+    setShowForm(true);
+  };
+
+  const closeForm = () => setShowForm(false);
+
+  const handleSave = () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const exists = units.some(
+      (u) => u.name.toLowerCase() === trimmed.toLowerCase() && u.id !== editingId,
+    );
+    if (exists) return;
+    const next: UnitItem = {
+      id: editingId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      name: trimmed,
+      description: description.trim(),
+      status,
+    };
+    if (mode === "add") {
+      setUnits([...units, next]);
+    } else if (editingId != null) {
+      setUnits(units.map((u) => (u.id === editingId ? next : u)));
+    }
+    closeForm();
+  };
+
+  const handleLongPress = (item: UnitItem, x: number, y: number) => {
+    setActionMenuItem(item);
     setActionMenuPosition({ x, y });
   };
 
   const handleEdit = () => {
-    const idx = actionMenuIndex;
-    if (idx == null) return;
-    setInputValue(units[idx]);
-    setEditingIndex(idx);
-    setShowEditModal(true);
-    setActionMenuIndex(null);
-  };
-
-  const handleSaveEdit = () => {
-    const trimmed = inputValue.trim();
-    const idx = editingIndex;
-    if (idx == null || !trimmed || units.includes(trimmed)) {
-      setShowEditModal(false);
-      setEditingIndex(null);
-      return;
-    }
-    const next = [...units];
-    next[idx] = trimmed;
-    setUnits(next);
-    setShowEditModal(false);
-    setEditingIndex(null);
+    const item = actionMenuItem;
+    if (!item) return;
+    setActionMenuItem(null);
+    openForm(item);
   };
 
   const handleDeleteConfirm = () => {
-    const idx = actionMenuIndex;
-    if (idx == null) return;
-    setDeletingIndex(idx);
-    setShowDeleteConfirm(true);
-    setActionMenuIndex(null);
+    const item = actionMenuItem;
+    if (!item) return;
+    setDeletingId(item.id);
+    setShowDelete(true);
+    setActionMenuItem(null);
   };
 
   const handleConfirmDelete = () => {
-    const idx = deletingIndex;
-    if (idx == null) return;
-    setUnits(units.filter((_, i) => i !== idx));
-    setShowDeleteConfirm(false);
-    setDeletingIndex(null);
-  };
-
-  const handleCancelDelete = () => {
-    setShowDeleteConfirm(false);
-    setDeletingIndex(null);
+    if (deletingId == null) return;
+    setUnits(units.filter((u) => u.id !== deletingId));
+    setShowDelete(false);
+    setDeletingId(null);
   };
 
   return (
@@ -105,21 +225,46 @@ export default function Unit() {
                 <Text style={styles.emptyText}>No units configured yet.</Text>
               </View>
             ) : (
-              units.map((unit, index) => (
+              units.map((unit) => (
                 <Pressable
-                  key={unit}
+                  key={unit.id}
                   style={styles.listItem}
                   onLongPress={(e) =>
                     handleLongPress(
-                      index,
+                      unit,
                       e.nativeEvent.locationX,
                       e.nativeEvent.locationY,
                     )
                   }
                 >
                   <View style={styles.listItemContent}>
-                    <Text style={styles.listItemIcon}>#</Text>
-                    <Text style={styles.listItemTitle}>{unit}</Text>
+                    <View style={styles.listItemTexts}>
+                      <Text style={styles.listItemTitle}>{unit.name}</Text>
+                      {unit.description ? (
+                        <Text style={styles.listItemDescription}>
+                          {unit.description}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <View
+                      style={[
+                        styles.statusBadge,
+                        unit.status === "active"
+                          ? styles.statusActive
+                          : styles.statusInactive,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.statusBadgeText,
+                          unit.status === "active"
+                            ? styles.statusActiveText
+                            : styles.statusInactiveText,
+                        ]}
+                      >
+                        {unit.status === "active" ? "Active" : "Inactive"}
+                      </Text>
+                    </View>
                     <Text style={styles.listItemChevron}>›</Text>
                   </View>
                 </Pressable>
@@ -128,8 +273,8 @@ export default function Unit() {
           </View>
         </View>
 
-        {actionMenuIndex != null && (
-          <TouchableWithoutFeedback onPress={() => setActionMenuIndex(null)}>
+        {actionMenuItem != null && (
+          <TouchableWithoutFeedback onPress={() => setActionMenuItem(null)}>
             <View style={styles.overlay}>
               <View
                 style={[
@@ -151,99 +296,113 @@ export default function Unit() {
           </TouchableWithoutFeedback>
         )}
 
-        <Modal visible={showAddModal} transparent animationType="fade">
-          <TouchableWithoutFeedback onPress={() => setShowAddModal(false)}>
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalContainer} collapsable={false}>
-                <Text style={styles.modalTitle}>Add Unit</Text>
-                <TextInput
-                  style={styles.modalInput}
-                  value={inputValue}
-                  onChangeText={setInputValue}
-                  placeholder="Enter unit name"
-                  autoFocus
-                />
-                <View style={styles.modalButtonRow}>
-                  <Pressable
-                    style={styles.modalCancel}
-                    onPress={() => setShowAddModal(false)}
-                  >
-                    <Text style={styles.modalCancelText}>Cancel</Text>
-                  </Pressable>
-                  <Pressable
-                    style={[
-                      styles.modalSave,
-                      { backgroundColor: Colors.light.primary },
-                    ]}
-                    onPress={handleSaveAdd}
-                  >
-                    <Text style={styles.modalSaveText}>Add</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </View>
-          </TouchableWithoutFeedback>
-        </Modal>
+        <IOSPageSheet visible={showForm} onClose={closeForm} height="85%">
+          <View style={styles.sheetBody}>
+            <ScrollView
+              style={styles.sheetScroll}
+              contentContainerStyle={styles.sheetScrollContent}
+            >
+              <Text style={styles.modalTitle}>
+                {mode === "add" ? "Add Unit" : "Edit Unit"}
+              </Text>
 
-        <Modal visible={showEditModal} transparent animationType="fade">
-          <TouchableWithoutFeedback onPress={() => setShowEditModal(false)}>
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalContainer} collapsable={false}>
-                <Text style={styles.modalTitle}>Edit Unit</Text>
-                <TextInput
-                  style={styles.modalInput}
-                  value={inputValue}
-                  onChangeText={setInputValue}
-                  autoFocus
-                />
-                <View style={styles.modalButtonRow}>
-                  <Pressable
-                    style={styles.modalCancel}
-                    onPress={() => setShowEditModal(false)}
-                  >
-                    <Text style={styles.modalCancelText}>Cancel</Text>
-                  </Pressable>
-                  <Pressable
-                    style={[
-                      styles.modalSave,
-                      { backgroundColor: Colors.light.primary },
-                    ]}
-                    onPress={handleSaveEdit}
-                  >
-                    <Text style={styles.modalSaveText}>Save</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </View>
-          </TouchableWithoutFeedback>
-        </Modal>
+              <Text style={styles.fieldLabel}>Unit name</Text>
+              <TextInput
+                style={styles.input}
+                value={name}
+                onChangeText={setName}
+                placeholder="e.g. pcs, kg, ml"
+                placeholderTextColor={Colors.light.textSecondary}
+                autoFocus
+                autoCapitalize="characters"
+              />
 
-        <Modal visible={showDeleteConfirm} transparent animationType="fade">
-          <TouchableWithoutFeedback onPress={handleCancelDelete}>
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalContainer} collapsable={false}>
-                <Text style={styles.modalTitle}>Delete Unit</Text>
-                <Text style={styles.modalMessage}>
-                  Are you sure you want to delete this unit?
+              <Text style={styles.fieldLabel}>Description</Text>
+              <TextInput
+                style={[styles.input, styles.multiline]}
+                value={description}
+                onChangeText={setDescription}
+                placeholder="e.g. Pieces / count"
+                placeholderTextColor={Colors.light.textSecondary}
+                multiline
+                numberOfLines={3}
+              />
+
+              <Text style={styles.fieldLabel}>Status</Text>
+              <View style={styles.segmentedControl}>
+                <Pressable
+                  style={[
+                    styles.segment,
+                    status === "active" && styles.segmentActive,
+                  ]}
+                  onPress={() => setStatus("active")}
+                >
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      status === "active" && styles.segmentTextActive,
+                    ]}
+                  >
+                    Active
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={[
+                    styles.segment,
+                    status === "inactive" && styles.segmentActive,
+                  ]}
+                  onPress={() => setStatus("inactive")}
+                >
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      status === "inactive" && styles.segmentTextActive,
+                    ]}
+                  >
+                    Inactive
+                  </Text>
+                </Pressable>
+              </View>
+            </ScrollView>
+
+            <View style={styles.modalButtonRow}>
+              <Pressable style={styles.modalCancel} onPress={closeForm}>
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.modalSave, { backgroundColor: Colors.light.primary }]}
+                onPress={handleSave}
+              >
+                <Text style={styles.modalSaveText}>
+                  {mode === "add" ? "Add" : "Save"}
                 </Text>
-                <View style={styles.modalButtonRow}>
-                  <Pressable
-                    style={styles.modalCancel}
-                    onPress={handleCancelDelete}
-                  >
-                    <Text style={styles.modalCancelText}>Cancel</Text>
-                  </Pressable>
-                  <Pressable
-                    style={[styles.modalDelete, { backgroundColor: "#EF4444" }]}
-                    onPress={handleConfirmDelete}
-                  >
-                    <Text style={styles.modalDeleteText}>Delete</Text>
-                  </Pressable>
-                </View>
-              </View>
+              </Pressable>
             </View>
-          </TouchableWithoutFeedback>
-        </Modal>
+          </View>
+        </IOSPageSheet>
+
+        <IOSPageSheet visible={showDelete} onClose={() => setShowDelete(false)}>
+          <View style={styles.deleteBody}>
+            <Text style={styles.modalTitle}>Delete Unit</Text>
+            <Text style={styles.modalMessage}>
+              Are you sure you want to delete this unit?
+            </Text>
+            <View style={styles.modalButtonRow}>
+              <Pressable
+                style={styles.modalCancel}
+                onPress={() => setShowDelete(false)}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.modalDelete, { backgroundColor: "#EF4444" }]}
+                onPress={handleConfirmDelete}
+              >
+                <Text style={styles.modalDeleteText}>Delete</Text>
+              </Pressable>
+            </View>
+          </View>
+        </IOSPageSheet>
       </ScrollView>
     </SafeAreaView>
   );
@@ -260,16 +419,6 @@ const styles = StyleSheet.create({
   },
   section: {
     marginBottom: 20,
-  },
-  addButton: {
-    padding: 6,
-    borderRadius: 8,
-    backgroundColor: Colors.light.primary,
-  },
-  addButtonText: {
-    fontSize: 18,
-    color: "#ffffff",
-    fontWeight: "600",
   },
   list: {
     gap: 8,
@@ -288,19 +437,48 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.light.backgroundElement,
   },
-  listItemIcon: {
-    fontSize: 18,
-    color: Colors.light.textSecondary,
+  listItemTexts: {
+    flex: 1,
+    marginRight: 8,
   },
   listItemTitle: {
     fontSize: 16,
     color: Colors.light.text,
-    flex: 1,
-    marginHorizontal: 12,
+    fontWeight: "600",
+  },
+  listItemDescription: {
+    fontSize: 13,
+    color: Colors.light.textSecondary,
+    marginTop: 2,
   },
   listItemChevron: {
     fontSize: 16,
     color: Colors.light.textSecondary,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    borderWidth: 1 / 3,
+    marginLeft: 8,
+  },
+  statusActive: {
+    backgroundColor: "#E7F7EC",
+    borderColor: "#34C759",
+  },
+  statusInactive: {
+    backgroundColor: "#F2F2F4",
+    borderColor: "#9AA0A6",
+  },
+  statusActiveText: {
+    color: "#1B7A36",
+  },
+  statusInactiveText: {
+    color: "#6B7280",
+  },
+  statusBadgeText: {
+    fontSize: 12,
+    fontWeight: "600",
   },
   emptyState: {
     paddingVertical: 40,
@@ -348,79 +526,148 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#EF4444",
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 300,
+  backdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "#000",
   },
-  modalContainer: {
-    backgroundColor: Colors.light.backgroundElement,
-    borderRadius: 16,
-    padding: 20,
-    width: "88%",
-    maxWidth: 340,
+  sheet: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: Colors.light.background,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    paddingTop: 8,
+    overflow: "hidden",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.12,
     shadowRadius: 16,
-    elevation: 10,
+    elevation: 24,
+  },
+  grabberWrap: {
+    alignItems: "center",
+    paddingVertical: 6,
+  },
+  grabber: {
+    width: 44,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: Colors.light.backgroundSelected,
+  },
+  sheetBody: {
+    flex: 1,
+  },
+  deleteBody: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 20,
+  },
+  sheetScroll: {
+    flex: 1,
+  },
+  sheetScrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    gap: 6,
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: "600",
+    fontSize: 20,
+    fontWeight: "700",
     color: Colors.light.text,
-    marginBottom: 16,
+    marginTop: 8,
+    marginBottom: 12,
   },
-  modalInput: {
-    backgroundColor: Colors.light.background,
-    borderWidth: 1 / 3,
-    borderColor: Colors.light.backgroundElement,
-    borderRadius: 10,
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: Colors.light.textSecondary,
+    marginTop: 12,
+  },
+  input: {
+    backgroundColor: Colors.light.backgroundElement,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 13,
     fontSize: 16,
     color: Colors.light.text,
-    marginBottom: 20,
+  },
+  multiline: {
+    minHeight: 96,
+    textAlignVertical: "top",
+  },
+  segmentedControl: {
+    flexDirection: "row",
+    backgroundColor: Colors.light.backgroundElement,
+    borderRadius: 12,
+    overflow: "hidden",
+    marginTop: 4,
+  },
+  segment: {
+    flex: 1,
+    paddingVertical: 11,
+    alignItems: "center",
+  },
+  segmentActive: {
+    backgroundColor: Colors.light.primary,
+  },
+  segmentText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: Colors.light.textSecondary,
+  },
+  segmentTextActive: {
+    color: "#ffffff",
   },
   modalButtonRow: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 10,
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.light.backgroundElement,
+    backgroundColor: Colors.light.background,
   },
   modalCancel: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingVertical: 10,
   },
   modalCancelText: {
     fontSize: 16,
+    fontWeight: "600",
     color: Colors.light.textSecondary,
   },
   modalSave: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+    borderRadius: 10,
   },
   modalSaveText: {
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: "700",
     color: "#ffffff",
   },
   modalMessage: {
     fontSize: 15,
     color: Colors.light.textSecondary,
-    marginBottom: 24,
+    marginBottom: 20,
     textAlign: "center",
   },
   modalDelete: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+    borderRadius: 10,
   },
   modalDeleteText: {
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: "700",
     color: "#ffffff",
   },
 });
