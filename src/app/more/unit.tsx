@@ -148,13 +148,11 @@ function UnitRow({
   onPress,
   onEdit,
   onDelete,
-  onLongPress,
 }: {
   unit: UnitItem;
   onPress: () => void;
   onEdit: () => void;
   onDelete: () => void;
-  onLongPress: (unit: UnitItem, x: number, y: number) => void;
 }) {
   const pressed = useSharedValue(false);
   const scale = useSharedValue(1);
@@ -187,13 +185,6 @@ function UnitRow({
         <Pressable
           style={styles.listItemContent}
           onPress={onPress}
-          onLongPress={(e) =>
-            onLongPress(
-              unit,
-              e.nativeEvent.locationX,
-              e.nativeEvent.locationY,
-            )
-          }
           onPressIn={pressIn}
           onPressOut={pressOut}
         >
@@ -258,8 +249,6 @@ export default function Unit() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<UnitStatus>("active");
-  const [actionMenuItem, setActionMenuItem] = useState<UnitItem | null>(null);
-  const [actionMenuPosition, setActionMenuPosition] = useState({ x: 0, y: 0 });
 
   const modal = useUnitModal();
   const [lastAddRequest, setLastAddRequest] = useState(0);
@@ -336,28 +325,6 @@ export default function Unit() {
     closeForm();
   };
 
-  const handleLongPress = (item: UnitItem, x: number, y: number) => {
-    setActionMenuItem(item);
-    setActionMenuPosition({ x, y });
-  };
-
-  const handleEdit = () => {
-    const item = actionMenuItem;
-    if (!item) return;
-    setActionMenuItem(null);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    modal?.requestEdit(item);
-  };
-
-  const handleDeleteConfirm = () => {
-    const item = actionMenuItem;
-    if (!item) return;
-    setActionMenuItem(null);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    setDeletingId(item.id);
-    setShowDelete(true);
-  };
-
   const handleConfirmDelete = () => {
     if (deletingId == null) return;
     setUnits(units.filter((u) => u.id !== deletingId));
@@ -385,35 +352,11 @@ export default function Unit() {
                   onPress={() => openEditForm(unit)}
                   onEdit={() => openEditForm(unit)}
                   onDelete={() => requestDelete(unit)}
-                  onLongPress={handleLongPress}
                 />
               ))
             )}
           </View>
         </View>
-
-        {actionMenuItem != null && (
-          <TouchableWithoutFeedback onPress={() => setActionMenuItem(null)}>
-            <View style={styles.overlay}>
-              <View
-                style={[
-                  styles.actionMenu,
-                  { left: actionMenuPosition.x, top: actionMenuPosition.y },
-                ]}
-              >
-                <Pressable style={styles.actionMenuItem} onPress={handleEdit}>
-                  <Text style={styles.actionMenuText}>Edit</Text>
-                </Pressable>
-                <Pressable
-                  style={styles.actionMenuItem}
-                  onPress={handleDeleteConfirm}
-                >
-                  <Text style={styles.actionMenuDeleteText}>Delete</Text>
-                </Pressable>
-              </View>
-            </View>
-          </TouchableWithoutFeedback>
-        )}
 
         <IOSPageSheet visible={showForm} onClose={closeForm} height="85%">
           <View style={styles.sheetBody}>
@@ -600,44 +543,6 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 15,
     color: Colors.light.textSecondary,
-  },
-  overlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 200,
-  },
-  actionMenu: {
-    position: "absolute",
-    backgroundColor: Colors.light.background,
-    borderWidth: 1 / 3,
-    borderColor: Colors.light.backgroundElement,
-    borderRadius: 12,
-    width: 140,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
-    zIndex: 210,
-  },
-  actionMenuItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1 / 3,
-    borderBottomColor: Colors.light.backgroundElement,
-  },
-  actionMenuText: {
-    fontSize: 16,
-    color: Colors.light.text,
-  },
-  actionMenuDeleteText: {
-    fontSize: 16,
-    color: "#EF4444",
   },
   backdrop: {
     position: "absolute",
