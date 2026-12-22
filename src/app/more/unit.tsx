@@ -1,4 +1,7 @@
 import { Colors } from "@/constants/theme";
+import { AppButton } from "@/components/ui/app-button";
+import { Pencil, Trash2 } from "lucide-react-native";
+import * as Haptics from "expo-haptics";
 import {
   Modal as RNModal,
   Pressable,
@@ -187,6 +190,26 @@ export default function Unit() {
 
   const closeForm = () => setShowForm(false);
 
+  const openEditForm = (item: UnitItem) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (modal) {
+      modal.requestEdit(item);
+      return;
+    }
+    setMode("edit");
+    setEditingId(item.id);
+    setName(item.name);
+    setDescription(item.description);
+    setStatus(item.status);
+    setShowForm(true);
+  };
+
+  const requestDelete = (item: UnitItem) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    setDeletingId(item.id);
+    setShowDelete(true);
+  };
+
   const handleSave = () => {
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -217,15 +240,17 @@ export default function Unit() {
     const item = actionMenuItem;
     if (!item) return;
     setActionMenuItem(null);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     modal?.requestEdit(item);
   };
 
   const handleDeleteConfirm = () => {
     const item = actionMenuItem;
     if (!item) return;
+    setActionMenuItem(null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     setDeletingId(item.id);
     setShowDelete(true);
-    setActionMenuItem(null);
   };
 
   const handleConfirmDelete = () => {
@@ -233,6 +258,7 @@ export default function Unit() {
     setUnits(units.filter((u) => u.id !== deletingId));
     setShowDelete(false);
     setDeletingId(null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   return (
@@ -250,7 +276,11 @@ export default function Unit() {
               units.map((unit) => (
                 <Pressable
                   key={unit.id}
-                  style={styles.listItem}
+                  style={({ pressed }) => [
+                    styles.listItem,
+                    pressed && styles.listItemPressed,
+                  ]}
+                  onPress={() => openEditForm(unit)}
                   onLongPress={(e) =>
                     handleLongPress(
                       unit,
@@ -287,7 +317,38 @@ export default function Unit() {
                         {unit.status === "active" ? "Active" : "Inactive"}
                       </Text>
                     </View>
-                    <Text style={styles.listItemChevron}>›</Text>
+                    <View style={styles.rowActions}>
+                      <Pressable
+                        onPress={() => openEditForm(unit)}
+                        hitSlop={12}
+                        accessibilityLabel={`Edit ${unit.name}`}
+                        style={({ pressed }) => [
+                          styles.iconButton,
+                          pressed && styles.iconButtonPressed,
+                        ]}
+                      >
+                        <Pencil
+                          size={20}
+                          strokeWidth={2}
+                          color={Colors.light.textSecondary}
+                        />
+                      </Pressable>
+                      <Pressable
+                        onPress={() => requestDelete(unit)}
+                        hitSlop={12}
+                        accessibilityLabel={`Delete ${unit.name}`}
+                        style={({ pressed }) => [
+                          styles.iconButton,
+                          pressed && styles.iconButtonPressed,
+                        ]}
+                      >
+                        <Trash2
+                          size={20}
+                          strokeWidth={2}
+                          color="#EF4444"
+                        />
+                      </Pressable>
+                    </View>
                   </View>
                 </Pressable>
               ))
@@ -320,14 +381,16 @@ export default function Unit() {
 
         <IOSPageSheet visible={showForm} onClose={closeForm} height="85%">
           <View style={styles.sheetBody}>
+            <View style={styles.sheetHeader}>
+              <Text style={styles.modalTitle}>
+                {mode === "add" ? "Add Unit" : "Edit Unit"}
+              </Text>
+              <AppButton title="✓" onPress={handleSave} variant="ghost" />
+            </View>
             <ScrollView
               style={styles.sheetScroll}
               contentContainerStyle={styles.sheetScrollContent}
             >
-              <Text style={styles.modalTitle}>
-                {mode === "add" ? "Add Unit" : "Edit Unit"}
-              </Text>
-
               <Text style={styles.fieldLabel}>Unit name</Text>
               <TextInput
                 style={styles.input}
@@ -386,20 +449,6 @@ export default function Unit() {
                 </Pressable>
               </View>
             </ScrollView>
-
-            <View style={styles.modalButtonRow}>
-              <Pressable style={styles.modalCancel} onPress={closeForm}>
-                <Text style={styles.modalCancelText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.modalSave, { backgroundColor: Colors.light.primary }]}
-                onPress={handleSave}
-              >
-                <Text style={styles.modalSaveText}>
-                  {mode === "add" ? "Add" : "Save"}
-                </Text>
-              </Pressable>
-            </View>
           </View>
         </IOSPageSheet>
 
@@ -446,15 +495,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   listItem: {
-    backgroundColor: Colors.light.backgroundElement,
-    borderRadius: 12,
+    backgroundColor: "rgba(0, 0, 0, 0.045)",
+    borderRadius: 14,
+    minHeight: 68,
     overflow: "hidden",
+  },
+  listItemPressed: {
+    opacity: 0.85,
   },
   listItemContent: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 14,
+    paddingVertical: 18,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: Colors.light.backgroundElement,
@@ -472,10 +525,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.light.textSecondary,
     marginTop: 2,
-  },
-  listItemChevron: {
-    fontSize: 16,
-    color: Colors.light.textSecondary,
   },
   statusBadge: {
     paddingHorizontal: 10,
@@ -501,6 +550,23 @@ const styles = StyleSheet.create({
   statusBadgeText: {
     fontSize: 12,
     fontWeight: "600",
+  },
+  rowActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginLeft: 8,
+  },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.06)",
+  },
+  iconButtonPressed: {
+    opacity: 0.6,
   },
   emptyState: {
     paddingVertical: 40,
@@ -584,6 +650,14 @@ const styles = StyleSheet.create({
   },
   sheetBody: {
     flex: 1,
+  },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
   deleteBody: {
     paddingHorizontal: 20,
