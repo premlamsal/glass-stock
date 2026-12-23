@@ -1,6 +1,7 @@
 import { Colors } from "@/constants/theme";
 import * as Haptics from "expo-haptics";
 import { Pencil, Trash2 } from "lucide-react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   createContext,
   useContext,
@@ -416,12 +417,13 @@ export default function Categories() {
           <Text style={styles.subtitle}>Manage product categories</Text>
           <Pressable
             onPress={() => modal?.requestAdd()}
-            style={{
-              borderRadius: 20,
-              padding: 10,
-            }}
+            style={{ borderRadius: 20, padding: 10 }}
           >
-            <Pencil size={20} color={Colors.light.primary} strokeWidth={2} />
+            <MaterialCommunityIcons
+              name="plus"
+              size={22}
+              color={Colors.light.primary}
+            />
           </Pressable>
         </View>
 
