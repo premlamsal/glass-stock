@@ -1,4 +1,5 @@
-import { openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
+import { db } from "@/db/connection";
+import type { SQLiteDatabase } from "expo-sqlite";
 
 export type UnitStatus = "active" | "inactive";
 
@@ -9,7 +10,6 @@ export interface UnitItem {
   status: UnitStatus;
 }
 
-const DATABASE_NAME = "glass-stock.db";
 const UNITS_TABLE = "units";
 
 const DEFAULT_UNITS: UnitItem[] = [
@@ -22,12 +22,7 @@ const DEFAULT_UNITS: UnitItem[] = [
   { id: "u7", name: "pack", description: "Pack", status: "active" },
 ];
 
-let db: SQLiteDatabase | null = null;
-
 export function getDatabase(): SQLiteDatabase {
-  if (db === null) {
-    db = openDatabaseSync(DATABASE_NAME);
-  }
   return db;
 }
 
@@ -91,12 +86,10 @@ export async function seedDefaultsIfEmpty(): Promise<void> {
     return;
   }
   const database = getDatabase();
-  await database.withTransactionAsync(async () => {
-    for (const unit of DEFAULT_UNITS) {
-      await database.runAsync(
-        `INSERT OR IGNORE INTO ${UNITS_TABLE} (id, name, description, status) VALUES (?, ?, ?, ?)`,
-        [unit.id, unit.name, unit.description, unit.status],
-      );
-    }
-  });
+  for (const unit of DEFAULT_UNITS) {
+    await database.runAsync(
+      `INSERT OR IGNORE INTO ${UNITS_TABLE} (id, name, description, status) VALUES (?, ?, ?, ?)`,
+      [unit.id, unit.name, unit.description, unit.status],
+    );
+  }
 }

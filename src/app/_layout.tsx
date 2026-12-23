@@ -2,12 +2,16 @@ import { Colors } from "@/constants/theme";
 import { NativeTabs } from "expo-router/native-tabs";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { UnitsProvider } from "@/hooks/use-units";
+import { CategoriesProvider } from "@/hooks/use-categories";
+import { BrandsProvider } from "@/hooks/use-brand";
 
 export default function TabLayout() {
   return (
     <SafeAreaProvider>
       <UnitsProvider>
-        <NativeTabs
+        <CategoriesProvider>
+          <BrandsProvider>
+            <NativeTabs
         iconColor={{
           default: Colors.light.textSecondary,
           selected: Colors.light.primary,
@@ -48,6 +52,8 @@ export default function TabLayout() {
           <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
+          </BrandsProvider>
+        </CategoriesProvider>
       </UnitsProvider>
     </SafeAreaProvider>
   );
