@@ -1,6 +1,7 @@
 import { Colors } from "@/constants/theme";
 import * as Haptics from "expo-haptics";
 import { Pencil, Trash2 } from "lucide-react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   createContext,
   useContext,
@@ -186,7 +187,11 @@ function IOSPageSheetBackButton({ onPress }: { onPress: () => void }) {
       accessibilityLabel="Back"
       style={styles.backButton}
     >
-      <Text style={styles.backButtonText}>‹</Text>
+      <MaterialCommunityIcons
+        name="chevron-left"
+        size={26}
+        color={Colors.light.primary}
+      />
     </IOSBouncyButton>
   );
 }

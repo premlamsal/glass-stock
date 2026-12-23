@@ -1,7 +1,9 @@
 import { Colors } from "@/constants/theme";
+import { type BrandItem, type BrandStatus } from "@/db/brand";
+import { useBrands } from "@/hooks/use-brand";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { Pencil, Trash2 } from "lucide-react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   createContext,
   useContext,
@@ -32,8 +34,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useBrands } from "@/hooks/use-brand";
-import { type BrandItem, type BrandStatus } from "@/db/brand";
 
 export type { BrandItem, BrandStatus };
 
@@ -187,7 +187,11 @@ function IOSPageSheetBackButton({ onPress }: { onPress: () => void }) {
       accessibilityLabel="Back"
       style={styles.backButton}
     >
-      <Text style={styles.backButtonText}>‹</Text>
+      <MaterialCommunityIcons
+        name="chevron-left"
+        size={26}
+        color={Colors.light.primary}
+      />
     </IOSBouncyButton>
   );
 }
@@ -252,7 +256,9 @@ function BrandRow({
           <View style={styles.listItemTexts}>
             <Text style={styles.listItemTitle}>{brand.name}</Text>
             {brand.description ? (
-              <Text style={styles.listItemDescription}>{brand.description}</Text>
+              <Text style={styles.listItemDescription}>
+                {brand.description}
+              </Text>
             ) : null}
           </View>
         </Pressable>
@@ -269,7 +275,11 @@ function BrandRow({
               isPressed && styles.iconButtonPressed,
             ]}
           >
-            <Pencil size={20} strokeWidth={2} color={Colors.light.textSecondary} />
+            <Pencil
+              size={20}
+              strokeWidth={2}
+              color={Colors.light.textSecondary}
+            />
           </Pressable>
           <Pressable
             onPress={onDelete}
@@ -412,9 +422,9 @@ export default function Brand() {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Text style={styles.title}>Brand</Text>
-          <Text style={styles.subtitle}>Manage brand details</Text>
-          <Pressable
+          {/* <Text style={styles.title}>Brand</Text> */}
+          {/* <Text style={styles.subtitle}>Manage brand details</Text> */}
+          {/* <Pressable
             onPress={() => modal?.requestAdd()}
             style={{ borderRadius: 20, padding: 10 }}
           >
@@ -423,7 +433,7 @@ export default function Brand() {
               size={22}
               color={Colors.light.primary}
             />
-          </Pressable>
+          </Pressable> */}
         </View>
 
         <View style={styles.list}>

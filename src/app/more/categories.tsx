@@ -1,7 +1,9 @@
 import { Colors } from "@/constants/theme";
+import { type CategoryItem, type CategoryStatus } from "@/db/categories";
+import { useCategories } from "@/hooks/use-categories";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { Pencil, Trash2 } from "lucide-react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   createContext,
   useContext,
@@ -32,8 +34,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useCategories } from "@/hooks/use-categories";
-import { type CategoryItem, type CategoryStatus } from "@/db/categories";
 
 export type { CategoryItem, CategoryStatus };
 
@@ -44,7 +44,9 @@ interface CategoryModalContextValue {
   requestEdit: (item: CategoryItem) => void;
 }
 
-const CategoryModalContext = createContext<CategoryModalContextValue | null>(null);
+const CategoryModalContext = createContext<CategoryModalContextValue | null>(
+  null,
+);
 
 export function useCategoryModal() {
   return useContext(CategoryModalContext);
@@ -187,7 +189,11 @@ function IOSPageSheetBackButton({ onPress }: { onPress: () => void }) {
       accessibilityLabel="Back"
       style={styles.backButton}
     >
-      <Text style={styles.backButtonText}>‹</Text>
+      <MaterialCommunityIcons
+        name="chevron-left"
+        size={26}
+        color={Colors.light.primary}
+      />
     </IOSBouncyButton>
   );
 }
@@ -252,7 +258,9 @@ function CategoryRow({
           <View style={styles.listItemTexts}>
             <Text style={styles.listItemTitle}>{category.name}</Text>
             {category.description ? (
-              <Text style={styles.listItemDescription}>{category.description}</Text>
+              <Text style={styles.listItemDescription}>
+                {category.description}
+              </Text>
             ) : null}
           </View>
         </Pressable>
@@ -269,7 +277,11 @@ function CategoryRow({
               isPressed && styles.iconButtonPressed,
             ]}
           >
-            <Pencil size={20} strokeWidth={2} color={Colors.light.textSecondary} />
+            <Pencil
+              size={20}
+              strokeWidth={2}
+              color={Colors.light.textSecondary}
+            />
           </Pressable>
           <Pressable
             onPress={onDelete}
@@ -413,18 +425,8 @@ export default function Categories() {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Text style={styles.title}>Categories</Text>
-          <Text style={styles.subtitle}>Manage product categories</Text>
-          <Pressable
-            onPress={() => modal?.requestAdd()}
-            style={{ borderRadius: 20, padding: 10 }}
-          >
-            <MaterialCommunityIcons
-              name="plus"
-              size={22}
-              color={Colors.light.primary}
-            />
-          </Pressable>
+          {/* <Text style={styles.title}>Categories</Text> */}
+          {/* <Text style={styles.subtitle}>Manage product categories</Text> */}
         </View>
 
         <View style={styles.list}>
@@ -434,7 +436,9 @@ export default function Categories() {
             </View>
           ) : categories.length === 0 ? (
             <View style={styles.emptyState}>
-              <Text style={styles.emptyText}>No categories configured yet.</Text>
+              <Text style={styles.emptyText}>
+                No categories configured yet.
+              </Text>
             </View>
           ) : (
             categories.map((category) => (
