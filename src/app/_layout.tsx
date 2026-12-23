@@ -4,6 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { UnitsProvider } from "@/hooks/use-units";
 import { CategoriesProvider } from "@/hooks/use-categories";
 import { BrandsProvider } from "@/hooks/use-brand";
+import { ProductsProvider } from "@/hooks/use-product";
 
 export default function TabLayout() {
   return (
@@ -11,6 +12,7 @@ export default function TabLayout() {
       <UnitsProvider>
         <CategoriesProvider>
           <BrandsProvider>
+            <ProductsProvider>
             <NativeTabs
         iconColor={{
           default: Colors.light.textSecondary,
@@ -52,6 +54,7 @@ export default function TabLayout() {
           <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
+          </ProductsProvider>
           </BrandsProvider>
         </CategoriesProvider>
       </UnitsProvider>
